@@ -17,7 +17,7 @@ import pytest
 from odl.core.discr.discr_space import DiscretizedSpace, DiscretizedSpaceElement
 from odl.core.space.base_tensors import TensorSpace, default_dtype
 from odl.backends.arrays.npy_tensors import NumpyTensor
-from odl.core.util.dtype_utils import COMPLEX_DTYPES, DTYPE_SHORTHANDS
+from odl.core.util.dtype_utils import is_real_dtype, is_complex_dtype, complex_dtype, COMPLEX_DTYPES, DTYPE_SHORTHANDS
 from odl.core.util.testutils import (
     all_almost_equal, all_equal, noise_elements, simple_fixture, default_precision_dict)
 from odl.core.array_API_support import lookup_array_backend
@@ -33,19 +33,23 @@ power = simple_fixture('power', [1.0, 2.0, 0.5, -0.5, -1.0, -2.0])
 # --- DiscretizedSpace --- #
 
 
-def test_discretizedspace_init(odl_impl_device_pairs):
+def test_discretizedspace_init(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Test initialization and basic properties of DiscretizedSpace."""
     # Real space
     part = odl.uniform_partition([0, 0], [1, 1], (2, 4))
-    tspace = odl.rn(part.shape, impl=impl, device=device)
+    tspace = odl.rn(part.shape, impl=impl, device=device, dtype=odl_floating_dtype)
 
     discr = DiscretizedSpace(part, tspace)
     assert discr.tspace == tspace
     assert discr.partition == part
     assert discr.exponent == tspace.exponent
     assert discr.axis_labels == ('$x$', '$y$')
-    assert discr.is_real
+    if is_real_dtype(odl_floating_dtype):
+        assert discr.is_real
+    else:
+        assert is_complex_dtype(odl_floating_dtype)
+        assert discr.is_complex
 
     # Complex space
     tspace_c = odl.cn(part.shape, impl=impl, device=device)
@@ -65,14 +69,16 @@ def test_discretizedspace_init(odl_impl_device_pairs):
         DiscretizedSpace(part_diffshp, tspace)  # shape mismatch
 
 
-def test_empty(odl_impl_device_pairs):
+def test_empty(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Check if empty spaces behave as expected and all methods work."""
-    discr = odl.uniform_discr([], [], (), impl=impl, device=device)
+    discr = odl.uniform_discr([], [], (), impl=impl, device=device, dtype=odl_floating_dtype)
 
     assert discr.axis_labels == ()
     assert discr.tangent_bundle == odl.ProductSpace(field=odl.RealNumbers())
-    assert discr.complex_space == odl.uniform_discr([], [], (), dtype=complex, impl=impl, device=device)
+    if is_real_dtype(odl_floating_dtype):
+        assert discr.complex_space == odl.uniform_discr(
+                  [], [], (), dtype=complex_dtype(odl_floating_dtype), impl=impl, device=device)
     hash(discr)
     assert repr(discr) != ''
 
@@ -176,22 +182,22 @@ def test_uniform_discr_init_real(odl_impl_device_pairs):
 # --- DiscretizedSpace methods --- #
 
 
-def test_discretizedspace_element(odl_impl_device_pairs):
+def test_discretizedspace_element(odl_impl_device_pairs, odl_floating_dtype):
     """Test creation and membership of DiscretizedSpace elements."""
     impl, device = odl_impl_device_pairs
     # Creation from scratch
     # 1D
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
     weight = 1.0 if exponent == float('inf') else discr.cell_volume
-    tspace = odl.rn(3, weighting=weight, impl=impl, device=device)
+    tspace = odl.rn(3, weighting=weight, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element()
     assert elem in discr
     assert elem.tensor in tspace
 
     # 2D
-    discr = odl.uniform_discr([0, 0], [1, 1], (3, 3), impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], (3, 3), impl=impl, device=device, dtype=odl_floating_dtype)
     weight = 1.0 if exponent == float('inf') else discr.cell_volume
-    tspace = odl.rn((3, 3), weighting=weight, impl=impl, device=device)
+    tspace = odl.rn((3, 3), weighting=weight, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element()
     assert elem in discr
     assert elem.tensor in tspace
