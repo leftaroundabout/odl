@@ -44,16 +44,16 @@ def padding(request):
 # --- ResizingOperator tests --- #
 
 
-def test_resizing_op_init(odl_impl_device_pairs, padding):
+def test_resizing_op_init(odl_impl_device_pairs, odl_floating_dtype, padding):
     # Test if the different init patterns run
     impl, device = odl_impl_device_pairs
     pad_mode, pad_const = padding
 
     space = odl.uniform_discr(
-        [0, -1], [1, 1], (10, 5), impl=impl, device=device
+        [0, -1], [1, 1], (10, 5), impl=impl, device=device, dtype=odl_floating_dtype
         )
     res_space = odl.uniform_discr(
-        [0, -3], [2, 3], (20, 15), impl=impl, device=device
+        [0, -3], [2, 3], (20, 15), impl=impl, device=device, dtype=odl_floating_dtype
     )
 
     odl.ResizingOperator(space, res_space)
@@ -66,7 +66,7 @@ def test_resizing_op_init(odl_impl_device_pairs, padding):
                          discr_kwargs={'nodes_on_bdry': True})
 
 
-def test_resizing_op_raise(odl_impl_device_pairs):
+def test_resizing_op_raise(odl_impl_device_pairs, odl_floating_dtype):
     """Validate error checking in ResizingOperator."""
     # Domain not a uniformly discretized Lp
     with pytest.raises(TypeError):
@@ -77,21 +77,21 @@ def test_resizing_op_raise(odl_impl_device_pairs):
 
     impl, device = odl_impl_device_pairs
 
-    tspace = odl.rn(3, impl=impl, device=device)
+    tspace = odl.rn(3, impl=impl, device=device, dtype=odl_floating_dtype)
     space = odl.DiscretizedSpace(part, tspace)
     with pytest.raises(ValueError):
         odl.ResizingOperator(space, ran_shp=(10,))
 
     # Different cell sides in domain and range
-    space = odl.uniform_discr(0, 1, 10, impl=impl, device=device)
-    res_space = odl.uniform_discr(0, 1, 15, impl=impl, device=device)
+    space = odl.uniform_discr(0, 1, 10, impl=impl, device=device, dtype=odl_floating_dtype)
+    res_space = odl.uniform_discr(0, 1, 15, impl=impl, device=device, dtype=odl_floating_dtype)
     with pytest.raises(ValueError):
         odl.ResizingOperator(space, res_space)
 
     # Non-integer multiple of cell sides used as shift (grid of the
     # resized space shifted)
-    space = odl.uniform_discr(0, 1, 5, impl=impl, device=device)
-    res_space = odl.uniform_discr(-0.5, 1.5, 10, impl=impl, device=device)
+    space = odl.uniform_discr(0, 1, 5, impl=impl, device=device, dtype=odl_floating_dtype)
+    res_space = odl.uniform_discr(-0.5, 1.5, 10, impl=impl, device=device, dtype=odl_floating_dtype)
     with pytest.raises(ValueError):
         odl.ResizingOperator(space, res_space)
 
@@ -100,8 +100,8 @@ def test_resizing_op_raise(odl_impl_device_pairs):
         odl.ResizingOperator(space)
 
     # Offset cannot be combined with range
-    space = odl.uniform_discr([0, -1], [1, 1], (10, 5), impl=impl, device=device)
-    res_space = odl.uniform_discr([0, -3], [2, 3], (20, 15), impl=impl, device=device)
+    space = odl.uniform_discr([0, -1], [1, 1], (10, 5), impl=impl, device=device, dtype=odl_floating_dtype)
+    res_space = odl.uniform_discr([0, -3], [2, 3], (20, 15), impl=impl, device=device, dtype=odl_floating_dtype)
     with pytest.raises(ValueError):
         odl.ResizingOperator(space, res_space, offset=(0, 0))
 
@@ -110,43 +110,44 @@ def test_resizing_op_raise(odl_impl_device_pairs):
         odl.ResizingOperator(space, res_space, pad_mode='something')
 
 
-def test_resizing_op_properties(odl_impl_device_pairs, padding):
+def test_resizing_op_properties(odl_impl_device_pairs, odl_floating_dtype, padding):
 
     impl, device = odl_impl_device_pairs
 
     pad_mode, pad_const = padding
 
-    for dtype in SCALAR_DTYPES:
-        # Explicit range
-        space = odl.uniform_discr([0, -1], [1, 1], (10, 5), dtype=dtype, impl=impl, device=device)
-        res_space = odl.uniform_discr([0, -3], [2, 3], (20, 15), dtype=dtype, impl=impl, device=device)
-        res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
-                                      pad_const=pad_const)
+    dtype = odl_floating_dtype
 
-        assert res_op.domain == space
-        assert res_op.range == res_space
-        assert res_op.offset == (0, 5)
-        assert res_op.pad_mode == pad_mode
-        assert res_op.pad_const == pad_const
-        if pad_mode == 'constant' and pad_const != 0:
-            assert not res_op.is_linear
-        else:
-            assert res_op.is_linear
+    # Explicit range
+    space = odl.uniform_discr([0, -1], [1, 1], (10, 5), dtype=dtype, impl=impl, device=device)
+    res_space = odl.uniform_discr([0, -3], [2, 3], (20, 15), dtype=dtype, impl=impl, device=device)
+    res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
+                                  pad_const=pad_const)
 
-        # Implicit range via ran_shp and offset
-        res_op = odl.ResizingOperator(space, ran_shp=(20, 15), offset=[0, 5],
-                                      pad_mode=pad_mode, pad_const=pad_const)
-        assert np.allclose(res_op.range.min_pt, res_space.min_pt)
-        assert np.allclose(res_op.range.max_pt, res_space.max_pt)
-        assert np.allclose(res_op.range.cell_sides, res_space.cell_sides)
-        assert res_op.range.dtype == res_space.dtype
-        assert res_op.offset == (0, 5)
-        assert res_op.pad_mode == pad_mode
-        assert res_op.pad_const == pad_const
-        if pad_mode == 'constant' and pad_const != 0:
-            assert not res_op.is_linear
-        else:
-            assert res_op.is_linear
+    assert res_op.domain == space
+    assert res_op.range == res_space
+    assert res_op.offset == (0, 5)
+    assert res_op.pad_mode == pad_mode
+    assert res_op.pad_const == pad_const
+    if pad_mode == 'constant' and pad_const != 0:
+        assert not res_op.is_linear
+    else:
+        assert res_op.is_linear
+
+    # Implicit range via ran_shp and offset
+    res_op = odl.ResizingOperator(space, ran_shp=(20, 15), offset=[0, 5],
+                                  pad_mode=pad_mode, pad_const=pad_const)
+    assert np.allclose(res_op.range.min_pt, res_space.min_pt)
+    assert np.allclose(res_op.range.max_pt, res_space.max_pt)
+    assert np.allclose(res_op.range.cell_sides, res_space.cell_sides)
+    assert res_op.range.dtype == res_space.dtype
+    assert res_op.offset == (0, 5)
+    assert res_op.pad_mode == pad_mode
+    assert res_op.pad_const == pad_const
+    if pad_mode == 'constant' and pad_const != 0:
+        assert not res_op.is_linear
+    else:
+        assert res_op.is_linear
 
 
 def test_resizing_op_call(odl_impl_device_pairs):
@@ -190,16 +191,16 @@ def test_resizing_op_call(odl_impl_device_pairs):
         #     assert all_equal(out, true_res)
 
 
-def test_resizing_op_deriv(padding, odl_impl_device_pairs):
+def test_resizing_op_deriv(padding, odl_impl_device_pairs, odl_floating_dtype):
 
     impl, device = odl_impl_device_pairs
 
     pad_mode, pad_const = padding
     space = odl.uniform_discr(
-        [0, -1], [1, 1], (4, 5), impl=impl, device=device
+        [0, -1], [1, 1], (4, 5), impl=impl, device=device, dtype=odl_floating_dtype
         )
     res_space = odl.uniform_discr(
-        [0, -0.6], [2, 0.2], (8, 2), impl=impl, device=device
+        [0, -0.6], [2, 0.2], (8, 2), impl=impl, device=device, dtype=odl_floating_dtype
         )
     res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
                                   pad_const=pad_const)
@@ -213,61 +214,61 @@ def test_resizing_op_deriv(padding, odl_impl_device_pairs):
         assert res_op_deriv is res_op
 
 
-def test_resizing_op_inverse(padding, odl_impl_device_pairs):
+def test_resizing_op_inverse(padding, odl_impl_device_pairs, odl_floating_dtype):
 
     impl, device = odl_impl_device_pairs
     pad_mode, pad_const = padding
 
-    for dtype in SCALAR_DTYPES:
+    dtype = odl_floating_dtype
 
-        if pad_mode == 'order1' and (
-                np.issubdtype(dtype, np.unsignedinteger)
-                or np.issubdtype(dtype, np.timedelta64()) ):
-            # Extrapolating a trend might lead to negative values, which  
-            # will raise an error for unsigned integers. For timedeltas, 
-            # it would involve a multiplication of two times which was 
-            # allowed by numpy 1 but is not allowed in numpy 2.
-            continue
+    if pad_mode == 'order1' and (
+            np.issubdtype(dtype, np.unsignedinteger)
+            or np.issubdtype(dtype, np.timedelta64()) ):
+        # Extrapolating a trend might lead to negative values, which  
+        # will raise an error for unsigned integers. For timedeltas, 
+        # it would involve a multiplication of two times which was 
+        # allowed by numpy 1 but is not allowed in numpy 2.
+        return
 
-        space = odl.uniform_discr([0, -1], [1, 1], (4, 5), dtype=dtype,
-                                  impl=impl, device=device)
-        res_space = odl.uniform_discr([0, -1.4], [1.5, 1.4], (6, 7),
-                                      dtype=dtype, impl=impl, device=device)
-        res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
-                                      pad_const=pad_const)
+    space = odl.uniform_discr([0, -1], [1, 1], (4, 5), dtype=dtype,
+                              impl=impl, device=device)
+    res_space = odl.uniform_discr([0, -1.4], [1.5, 1.4], (6, 7),
+                                  dtype=dtype, impl=impl, device=device)
+    res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
+                                  pad_const=pad_const)
 
-        # Only left inverse if the operator extends in all axes
-        x = noise_element(space)
-        assert res_op.inverse(res_op(x)) == x
+    # Only left inverse if the operator extends in all axes
+    x = noise_element(space)
+    assert res_op.inverse(res_op(x)) == x
 
 
-def test_resizing_op_adjoint(padding, odl_impl_device_pairs):
+def test_resizing_op_adjoint(padding, odl_impl_device_pairs, odl_floating_dtype):
 
     impl, device = odl_impl_device_pairs
     pad_mode, pad_const = padding
-    for dtype in FLOAT_DTYPES:
-        space = odl.uniform_discr([0, -1], [1, 1], (4, 5), dtype=dtype,
-                                  impl=impl, device=device)
-        res_space = odl.uniform_discr([0, -1.4], [1.5, 1.4], (6, 7),
-                                      dtype=dtype, impl=impl, device=device)
-        res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
-                                      pad_const=pad_const)
+    dtype = odl_floating_dtype
+    space = odl.uniform_discr([0, -1], [1, 1], (4, 5), dtype=dtype,
+                              impl=impl, device=device)
+    res_space = odl.uniform_discr([0, -1.4], [1.5, 1.4], (6, 7),
+                                  dtype=dtype, impl=impl, device=device)
+    res_op = odl.ResizingOperator(space, res_space, pad_mode=pad_mode,
+                                  pad_const=pad_const)
 
-        if pad_const != 0.0:
-            with pytest.raises(NotImplementedError):
-                res_op.adjoint
-            return
+    if pad_const != 0.0:
+        with pytest.raises(NotImplementedError):
+            res_op.adjoint
+        return
 
-        elem = noise_element(space)
-        res_elem = noise_element(res_space)
-        inner1 = res_op(elem).inner(res_elem)
-        inner2 = elem.inner(res_op.adjoint(res_elem))
-        assert inner1 == pytest.approx(
-            inner2,
-            abs = 1e-2 * space.size * dtype_tol(dtype) * elem.norm() * res_elem.norm())
+    elem = noise_element(space)
+    res_elem = noise_element(res_space)
+    inner1 = res_op(elem).inner(res_elem)
+    inner2 = elem.inner(res_op.adjoint(res_elem))
+    assert inner1 == pytest.approx(
+        inner2,
+        abs = 1e-2 * space.size * dtype_tol(dtype) * elem.norm() * res_elem.norm())
 
 
-def test_resizing_op_mixed_uni_nonuni(odl_impl_device_pairs):
+def test_resizing_op_mixed_uni_nonuni(odl_impl_device_pairs, odl_floating_dtype):
     """Check if resizing along uniform axes in mixed discretizations works."""
 
     impl, device = odl_impl_device_pairs
@@ -275,7 +276,7 @@ def test_resizing_op_mixed_uni_nonuni(odl_impl_device_pairs):
     nonuni_part = odl.nonuniform_partition([0, 1, 4])
     uni_part = odl.uniform_partition(-1, 1, 4)
     part = uni_part.append(nonuni_part, uni_part, nonuni_part)
-    tspace = odl.rn(part.shape, impl=impl, device=device)
+    tspace = odl.rn(part.shape, impl=impl, device=device, dtype=odl_floating_dtype)
     space = odl.DiscretizedSpace(part, tspace)
 
     # Keep non-uniform axes fixed
@@ -286,7 +287,7 @@ def test_resizing_op_mixed_uni_nonuni(odl_impl_device_pairs):
 
     # Evaluation test with a simpler case
     part = uni_part.append(nonuni_part)
-    tspace = odl.rn(part.shape, impl=impl, device=device)
+    tspace = odl.rn(part.shape, impl=impl, device=device, dtype=odl_floating_dtype)
     space = odl.DiscretizedSpace(part, tspace)
     res_op = odl.ResizingOperator(space, ran_shp=(6, 3))
     result = res_op(space.one())

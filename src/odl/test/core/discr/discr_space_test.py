@@ -346,10 +346,10 @@ def test_element_from_function_2d(odl_impl_device_pairs):
     assert all_equal(elem_lam, true_elem)
 
 
-def test_discretizedspace_zero_one(odl_impl_device_pairs):
+def test_discretizedspace_zero_one(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Test the zero and one element creators of DiscretizedSpace."""
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
 
     zero = discr.zero()
     assert zero in discr
@@ -376,10 +376,10 @@ def test_equals_space(exponent, odl_impl_device_pairs):
     assert hash(x1) != hash(y)
 
 
-def test_equals_vec(exponent, odl_impl_device_pairs):
+def test_equals_vec(exponent, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr(0, 1, 3, exponent=exponent, impl=impl, device=device)
-    discr2 = odl.uniform_discr(0, 1, 4, exponent=exponent, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, exponent=exponent, impl=impl, device=device, dtype=odl_floating_dtype)
+    discr2 = odl.uniform_discr(0, 1, 4, exponent=exponent, impl=impl, device=device, dtype=odl_floating_dtype)
     x1 = discr.element([1, 2, 3])
     x2 = discr.element([1, 2, 3])
     y = discr.element([2, 2, 3])
@@ -412,11 +412,11 @@ def _test_binary_operator(discr, function):
     assert all_almost_equal([x, y, z], [x_arr, y_arr, z_arr])
 
 
-def test_operators(odl_impl_device_pairs):
+def test_operators(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Test of all operator overloads against the corresponding NumPy
     # implementation
-    discr = odl.uniform_discr(0, 1, 10, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 10, impl=impl, device=device, dtype=odl_floating_dtype)
 
     # Unary operators
     _test_unary_operator(discr, lambda x: +x)
@@ -499,17 +499,17 @@ def test_operators(odl_impl_device_pairs):
     _test_unary_operator(discr, lambda x: x / x)
 
 
-def test_getitem(odl_impl_device_pairs):
+def test_getitem(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element([1, 2, 3])
 
     assert all_equal(elem, [1, 2, 3])
 
 
-def test_getslice(odl_impl_device_pairs):
+def test_getslice(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element([1, 2, 3])
     tspace_impl = discr.tspace.element_type
     assert isinstance(elem[:], tspace_impl)
@@ -523,9 +523,9 @@ def test_getslice(odl_impl_device_pairs):
     assert all_equal(elem[:], [1 + 2j, 2 - 2j, 3])
 
 
-def test_setitem(odl_impl_device_pairs):
+def test_setitem(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element([1, 2, 3])
     elem[0] = 4
     elem[1] = 5
@@ -626,19 +626,19 @@ def test_setitem_nd(odl_impl_device_pairs):
         elem[:] = odl.arange(impl=impl, start=size).reshape((4,) * 3 + (3,) * 3)
 
 
-def test_setslice(odl_impl_device_pairs):
+def test_setslice(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 3, impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element([1, 2, 3])
 
     elem[:] = [4, 5, 6]
     assert all_equal(elem, [4, 5, 6])
 
 
-def test_asarray_2d(odl_impl_device_pairs):
+def test_asarray_2d(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Test the asarray method."""
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element([[1, 2],
                           [3, 4]])
 
@@ -659,9 +659,9 @@ def test_asarray_2d(odl_impl_device_pairs):
         elem.asarray(out=out_wrong_shape)
 
 
-def test_transpose(odl_impl_device_pairs):
+def test_transpose(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device, dtype=odl_floating_dtype)
     x = discr.element([[1, 2], [3, 4]])
     y = discr.element([[5, 6], [7, 8]])
 
@@ -673,34 +673,34 @@ def test_transpose(odl_impl_device_pairs):
     assert all_equal(x.T.adjoint(1.0), x)
 
 
-def test_cell_sides(odl_impl_device_pairs):
+def test_cell_sides(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Non-degenerated case, should be same as cell size
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element()
 
     assert all_equal(discr.cell_sides, [0.5] * 2)
     assert all_equal(elem.cell_sides, [0.5] * 2)
 
     # Degenerated case, uses interval size in 1-point dimensions
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 1], impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 1], impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element()
 
     assert all_equal(discr.cell_sides, [0.5, 1])
     assert all_equal(elem.cell_sides, [0.5, 1])
 
 
-def test_cell_volume(odl_impl_device_pairs):
+def test_cell_volume(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Non-degenerated case
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device)
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device, dtype=odl_floating_dtype)
     elem = discr.element()
 
     assert discr.cell_volume == 0.25
     assert elem.cell_volume == 0.25
 
     # Degenerated case, uses interval size in 1-point dimensions
-    discr = odl.uniform_discr([0, 0], [1, 1], [2, 1])
+    discr = odl.uniform_discr([0, 0], [1, 1], [2, 1], impl=impl, dtype=odl_floating_dtype)
     elem = discr.element()
 
     assert discr.cell_volume == 0.5
@@ -824,9 +824,9 @@ def test_reduction(odl_reduction, odl_impl_device_pairs):
     assert arr_red == pytest.approx(odl_red)
 
 
-def test_power(power, odl_impl_device_pairs):
+def test_power(power, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    space = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device)
+    space = odl.uniform_discr([0, 0], [1, 1], [2, 2], impl=impl, device=device, dtype=odl_floating_dtype)
     ns = space.array_namespace
     x_arr, x = noise_elements(space, 1)
     x_pos_arr = ns.abs(x_arr)
@@ -865,13 +865,13 @@ def test_power(power, odl_impl_device_pairs):
                 assert all_almost_equal(x_neg, true_neg_pow)
 
 
-def test_inner_nonuniform(odl_impl_device_pairs):
+def test_inner_nonuniform(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Check if inner products are correct in non-uniform discretizations."""
     part = odl.nonuniform_partition([0, 2, 3, 5], min_pt=0, max_pt=5)
     backend = lookup_array_backend(impl)
     weights = backend.array_constructor(part.cell_sizes_vecs[0], device=device)
-    tspace = odl.rn(part.size, weighting=weights, impl=impl, device=device)
+    tspace = odl.rn(part.size, weighting=weights, impl=impl, device=device, dtype=odl_floating_dtype)
     discr = odl.DiscretizedSpace(part, tspace)
 
     one = discr.one()
@@ -883,7 +883,7 @@ def test_inner_nonuniform(odl_impl_device_pairs):
     assert inner == pytest.approx(exact_inner)
 
 
-def test_norm_nonuniform(odl_impl_device_pairs):
+def test_norm_nonuniform(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     """Check if norms are correct in non-uniform discretizations."""
     part = odl.nonuniform_partition([0, 2, 3, 5], min_pt=0, max_pt=5)
@@ -891,7 +891,7 @@ def test_norm_nonuniform(odl_impl_device_pairs):
     backend = lookup_array_backend(impl)
     weights = backend.array_constructor(part.cell_sizes_vecs[0], device=device)
     
-    tspace = odl.rn(part.size, weighting=weights, impl=impl, device=device)
+    tspace = odl.rn(part.size, weighting=weights, impl=impl, device=device, dtype=odl_floating_dtype)
     discr = odl.DiscretizedSpace(part, tspace)
 
     sqrt = discr.element(lambda x: backend.array_namespace.sqrt(x))
@@ -903,12 +903,12 @@ def test_norm_nonuniform(odl_impl_device_pairs):
     assert norm == pytest.approx(exact_norm)
 
 
-def test_norm_interval(exponent, odl_impl_device_pairs):
+def test_norm_interval(exponent, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Test the function f(x) = x^2 on the interval (0, 1). Its
     # L^p-norm is (1 + 2*p)^(-1/p) for finite p and 1 for p=inf
     p = exponent
-    discr = odl.uniform_discr(0, 1, 10, exponent=p, impl=impl, device=device)
+    discr = odl.uniform_discr(0, 1, 10, exponent=p, impl=impl, device=device, dtype=odl_floating_dtype)
 
     func = discr.element(lambda x: x ** 2)
     if p == float('inf'):
@@ -918,13 +918,13 @@ def test_norm_interval(exponent, odl_impl_device_pairs):
         assert func.norm() == pytest.approx(true_norm, rel=1e-2)
 
 
-def test_norm_rectangle(exponent, odl_impl_device_pairs):
+def test_norm_rectangle(exponent, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Test the function f(x) = x_0^2 * x_1^3 on (0, 1) x (-1, 1). Its
     # L^p-norm is ((1 + 2*p) * (1 + 3 * p) / 2)^(-1/p) for finite p
     # and 1 for p=inf
     p = exponent
-    discr = odl.uniform_discr([0, -1], [1, 1], (20, 30), exponent=p, impl=impl, device=device)
+    discr = odl.uniform_discr([0, -1], [1, 1], (20, 30), exponent=p, impl=impl, device=device, dtype=odl_floating_dtype)
 
     func = discr.element(lambda x: x[0] ** 2 * x[1] ** 3)
     if p == float('inf'):
@@ -934,11 +934,11 @@ def test_norm_rectangle(exponent, odl_impl_device_pairs):
         assert func.norm() == pytest.approx(true_norm, rel=1e-2)
 
 
-def test_norm_rectangle_boundary(exponent, odl_impl_device_pairs):
+def test_norm_rectangle_boundary(exponent, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Check the constant function 1 in different situations regarding the
     # placement of the outermost grid points.
-    dtype = 'float32'
+    dtype = odl_floating_dtype
 
     # Standard case
     discr = odl.uniform_discr(
@@ -1009,10 +1009,10 @@ def test_norm_rectangle_boundary(exponent, odl_impl_device_pairs):
         )
 
 
-def test_uniform_discr_fromdiscr_one_attr(odl_impl_device_pairs):
+def test_uniform_discr_fromdiscr_one_attr(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Change 1 attribute
-    discr = odl.uniform_discr([0, -1], [1, 1], [10, 5], impl=impl, device=device)
+    discr = odl.uniform_discr([0, -1], [1, 1], [10, 5], impl=impl, device=device, dtype=odl_floating_dtype)
     # csides = [0.1, 0.4]
 
     # min_pt -> translate, keep cells
@@ -1054,11 +1054,11 @@ def test_uniform_discr_fromdiscr_one_attr(odl_impl_device_pairs):
     assert all_almost_equal(new_discr.cell_sides, new_csides)
 
 
-def test_uniform_discr_fromdiscr_two_attrs(odl_impl_device_pairs):
+def test_uniform_discr_fromdiscr_two_attrs(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     # Change 2 attributes -> resize and translate
 
-    discr = odl.uniform_discr([0, -1], [1, 1], [10, 5], impl=impl, device=device)
+    discr = odl.uniform_discr([0, -1], [1, 1], [10, 5], impl=impl, device=device, dtype=odl_floating_dtype)
     # csides = [0.1, 0.4]
 
     new_min_pt = [-2, 1]
