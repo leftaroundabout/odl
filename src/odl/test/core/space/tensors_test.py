@@ -1370,8 +1370,7 @@ def test_custom_dist(tspace):
         odl.core.space_weighting(impl=tspace.impl, dist=dist, weight = 1)
 
 def test_reduction(tspace):
-    """Check that the generated docstrings are not empty."""
-    ## In Pytorch 2.6, max and min reductions are not implemented for ComplexDouble dtype
+    """Check that the reduction corresponds to its raw array-backend version."""
     # <!> Can randomly raise RuntimeWarning: overflow encountered in reduce
     # <!> Can randomly raise AssertionError: assert (nan+8.12708086701316e-308j) == tensor(nan+8.1271e-308j, dtype=torch.complex128)
     x = tspace.element()
@@ -1379,8 +1378,8 @@ def test_reduction(tspace):
     for name in ['sum', 'prod', 'min', 'max']:
         reduction = getattr(odl, name)
         reduction_arr = getattr(backend, name)
-        if name in ['min', 'max'] and is_complex_dtype(tspace.dtype) and tspace.impl == 'pytorch':
-            with pytest.raises(RuntimeError):
+        if name in ['min', 'max'] and is_complex_dtype(tspace.dtype):
+            with pytest.raises(ValueError):
                 assert reduction(x) == reduction_arr(x.data)
         else:
             assert reduction(x) == reduction_arr(x.data)

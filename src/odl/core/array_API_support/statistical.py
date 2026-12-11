@@ -33,7 +33,7 @@ __all__ = (
     'var'   
 )
 
-def _apply_reduction(operation: str, x, **kwargs):
+def _apply_reduction(operation: str, x, allow_complex_field=True, **kwargs):
     """
     Examples
     >>> e1 = odl.rn(3).element((1,2,3))
@@ -56,6 +56,8 @@ def _apply_reduction(operation: str, x, **kwargs):
     >>> odl.var(e1) == np.var([1,2,3])
     True
     """
+    if not allow_complex_field and x.space.is_complex:
+        raise ValueError(f"The reduction `{operation}` is not supported on complex-valued inputs.")
     return x.space._element_reduction(operation=operation, x=x, **kwargs)
 
 
@@ -77,8 +79,11 @@ def max(x, axis=None, keepdims=False):
     """
     Calculates the maximum value of the input array x.
     Note: This function might not be doing what you expect. If you want to return an array (np.ndarray, torch.Tensor...), you are in the right place. However, you cannot use it to create a new LinearSpaceSelement.
+
+    This function does not support complex arguments. Some backends would permit this, but the complex
+    numbers do not have a canonical ordering.
     """
-    return _apply_reduction('max', x, axis=axis, keepdims=keepdims)
+    return _apply_reduction('max', x, allow_complex_field=False, axis=axis, keepdims=keepdims)
 
 def mean(x, axis=None, keepdims=False):
     """
@@ -91,8 +96,11 @@ def min(x, axis=None, keepdims=False):
     """
     Calculates the minimum value of the input array x.
     Note: This function might not be doing what you expect. If you want to return an array (np.ndarray, torch.Tensor...), you are in the right place. However, you cannot use it to create a new LinearSpaceSelement.
+
+    This function does not support complex arguments. Some backends would permit this, but the complex
+    numbers do not have a canonical ordering.
     """
-    return _apply_reduction('min', x, axis=axis, keepdims=keepdims)
+    return _apply_reduction('min', x, allow_complex_field=False, axis=axis, keepdims=keepdims)
 
 def prod(x, axis=None, dtype=None, keepdims=False):
     """
