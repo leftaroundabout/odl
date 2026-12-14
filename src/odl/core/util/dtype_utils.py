@@ -103,6 +103,22 @@ DTYPE_SHORTHANDS = {
 }
 
 # These dicts should not be exposed to the users/developpers outside of the module. We rather provide functions that rely on the available array_backends present
+
+
+
+def _matching_dtype_for(x):
+    """Attempt to interpret `x` as a numerical object (scalar or array) and give back
+    either its native dtype, or a dtype that has the same numerical precision as it."""
+    if hasattr(x, 'dtype'):
+        return x.dtype
+    elif isinstance(x, float):
+        return 'float64'
+    elif isinstance(x, complex):
+        return 'complex128'
+    else:
+        raise TypeError(f"No dtype known that matches precision of {type(x)}")
+
+
 def _universal_dtype_identifier(
     dtype: "str | Number |xp.dtype", array_backend_selection: list[ArrayBackend] = None
 ) -> str:

@@ -22,7 +22,8 @@ import numpy as np
 from odl.core.util.utility import is_string, run_from_ipython
 from odl.core.util.dtype_utils import (
     is_boolean_dtype, is_signed_int_dtype, is_unsigned_int_dtype,
-    is_floating_dtype, is_complex_dtype)
+    is_floating_dtype, is_complex_dtype,
+    _universal_dtype_identifier, _matching_dtype_for)
 
 from itertools import zip_longest
 
@@ -59,8 +60,8 @@ def _ndigits(a, b, default=None):
     --------
     dtype_ndigits
     """
-    dtype1 = getattr(a, 'dtype', object)
-    dtype2 = getattr(b, 'dtype', object)
+    dtype1 = _matching_dtype_for(a)
+    dtype2 = _matching_dtype_for(b)
     return min(dtype_ndigits(dtype1, default), dtype_ndigits(dtype2, default))
 
 
@@ -80,8 +81,10 @@ def dtype_ndigits(dtype, default=None):
     --------
     dtype_tol : Same precision expressed as tolerance
     """
-    small_dtypes = [np.float32, np.complex64]
-    tiny_dtypes = [np.float16]
+    small_dtypes = ['float32', 'complex64']
+    tiny_dtypes = ['float16']
+
+    dtype = _universal_dtype_identifier(dtype)
 
     if dtype in tiny_dtypes:
         return 1
