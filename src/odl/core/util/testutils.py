@@ -22,7 +22,7 @@ import numpy as np
 from odl.core.util.utility import is_string, run_from_ipython
 from odl.core.util.dtype_utils import (
     is_boolean_dtype, is_signed_int_dtype, is_unsigned_int_dtype,
-    is_floating_dtype, is_complex_dtype,
+    is_real_floating_dtype, is_complex_dtype,
     _universal_dtype_identifier, _matching_dtype_for)
 
 from itertools import zip_longest
@@ -392,7 +392,7 @@ def noise_array(space):
             arr = np.random.randint(0, 10, space.shape)
         elif is_signed_int_dtype(dtype):
             arr = np.random.randint(-10, 10, space.shape)
-        elif is_floating_dtype(dtype):
+        elif is_real_floating_dtype(dtype):
             arr = np.random.randn(*space.shape)
         elif is_complex_dtype(dtype):
             arr = (
