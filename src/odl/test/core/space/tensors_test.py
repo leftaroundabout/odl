@@ -1371,9 +1371,7 @@ def test_custom_dist(tspace):
 
 def test_reduction(tspace):
     """Check that the reduction corresponds to its raw array-backend version."""
-    # <!> Can randomly raise RuntimeWarning: overflow encountered in reduce
-    # <!> Can randomly raise AssertionError: assert (nan+8.12708086701316e-308j) == tensor(nan+8.1271e-308j, dtype=torch.complex128)
-    x = tspace.element()
+    x = noise_element(tspace)
     backend = tspace.array_backend.array_namespace
     for name in ['sum', 'prod', 'min', 'max']:
         reduction = getattr(odl, name)
