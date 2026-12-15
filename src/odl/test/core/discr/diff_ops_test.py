@@ -17,6 +17,7 @@ from odl.core.discr.diff_ops import (
     Divergence, Gradient, Laplacian, PartialDerivative, finite_diff)
 from odl.core.util.testutils import (
     all_almost_equal, all_equal, dtype_tol, noise_element, simple_fixture)
+from odl.core.util.dtype_utils import is_real_dtype
 from odl.core.array_API_support import get_array_and_backend, odl_all_equal
 
 # --- pytest fixtures --- #
@@ -32,16 +33,21 @@ discr_sizes = [(1,6), (1,12), (2,5), (2,8), (3,4), (3,6)]
 
 @pytest.fixture(scope="module", params=discr_sizes,
                                 ids=[f'{ndim}d, {size}' for ndim, size in discr_sizes])
-def space(request, odl_impl_device_pairs):
+def space(request, odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
     ndim, size = request.param
 
-    return odl.uniform_discr([0.0] * ndim, [1.0] * ndim, [size] * ndim, impl=impl, device=device)
+    return odl.uniform_discr([0.0] * ndim, [1.0] * ndim, [size] * ndim,
+                             impl=impl, device=device, dtype=odl_floating_dtype)
 
 @pytest.fixture(scope="module")
-def data(odl_impl_device_pairs):
+def data(odl_impl_device_pairs, odl_floating_dtype):
     impl, device = odl_impl_device_pairs
-    return odl.uniform_discr(0, 1, 10, impl=impl, device=device).element([0.5, 1, 3.5, 2, -.5, 3, -1, -1, 0, 3])
+    raw_data = ( [0.5, 1, 3.5, 2, -.5, 3, -1, -1, 0, 3]
+                if is_real_dtype(odl_floating_dtype)
+                else [0.5+0j, 1+0.5j, 3.5+4j, 2-1.5j, -.5j, 3+1j, -1+2j, -1-1j, 0+0.3j, 3+0.8j] )
+    return ( odl.uniform_discr(0, 1, 10, impl=impl, device=device, dtype=odl_floating_dtype)
+            .element(raw_data) )
 # --- finite_diff --- #
 
 
@@ -267,7 +273,7 @@ def test_part_deriv(space, method, padding):
         deriv_vec = derivative(dom_vec)
         adj_vec = derivative.adjoint(ran_vec)
         lhs = ran_vec.inner(deriv_vec)
-        rhs = dom_vec.inner(adj_vec)
+        rhs = adj_vec.inner(dom_vec)
 
         # Check not to use trivial data
         assert lhs != 0
@@ -278,10 +284,10 @@ def test_part_deriv(space, method, padding):
 # --- Gradient --- #
 
 
-def test_gradient_init(odl_impl_device_pairs):
+def test_gradient_init(odl_impl_device_pairs, odl_floating_dtype):
     """Check initialization of ``Gradient``."""
     impl, device = odl_impl_device_pairs
-    space = odl.uniform_discr([0, 0], [1, 1], (4, 5), impl=impl, device=device)
+    space = odl.uniform_discr([0, 0], [1, 1], (4, 5), impl=impl, device=device, dtype=odl_floating_dtype)
     vspace = space ** 2
 
     op = Gradient(space)
@@ -342,7 +348,7 @@ def test_gradient(space, method, padding):
     deriv_grad_vec = derivative(dom_vec)
     adj_grad_vec = derivative.adjoint(ran_vec)
     lhs = ran_vec.inner(deriv_grad_vec)
-    rhs = dom_vec.inner(adj_grad_vec)
+    rhs = adj_grad_vec.inner(dom_vec)
 
     # Check not to use trivial data
     assert lhs != 0
@@ -362,10 +368,10 @@ def test_gradient(space, method, padding):
 # --- Divergence --- #
 
 
-def test_divergence_init(odl_impl_device_pairs):
+def test_divergence_init(odl_impl_device_pairs, odl_floating_dtype):
     """Check initialization of ``Divergence``."""
     impl, device = odl_impl_device_pairs
-    space = odl.uniform_discr([0, 0], [1, 1], (4, 5), impl=impl, device=device)
+    space = odl.uniform_discr([0, 0], [1, 1], (4, 5), impl=impl, device=device, dtype=odl_floating_dtype)
     vspace = space ** 2
 
     op = Divergence(vspace)
@@ -428,7 +434,7 @@ def test_divergence(space, method, padding):
 
     # Adjoint condition
     lhs = ran_vec.inner(deriv_div_dom_vec)
-    rhs = dom_vec.inner(adj_div_ran_vec)
+    rhs = adj_div_ran_vec.inner(dom_vec)
     # Check not to use trivial data
     assert lhs != 0
     assert rhs != 0
@@ -493,7 +499,7 @@ def test_laplacian(space, padding):
 
     # Adjoint condition
     lhs = ran_vec.inner(deriv_lap_dom_vec)
-    rhs = dom_vec.inner(adj_lap_ran_vec)
+    rhs = adj_lap_ran_vec.inner(dom_vec)
 
     # Check not to use trivial data
     assert lhs != 0
